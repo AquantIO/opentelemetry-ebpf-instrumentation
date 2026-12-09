@@ -272,6 +272,9 @@ const (
 	TCPConnTypeAddress
 	RedisMessageChannelPos
 	RedisMessagePayloadPos
+	RedisMessageTypeDelta
+	RedisPubSubMsgChPos
+	RedisPubSubAllChPos
 )
 
 //go:embed offsets.json
@@ -602,6 +605,10 @@ var structMembers = map[string]structInfo{
 		fields: map[string]GoOffset{
 			"Conn": SaramaBufconnConnPos,
 		},
+	},
+	"github.com/redis/go-redis/v9.PubSub": {
+		lib:    "github.com/redis/go-redis/v9",
+		fields: map[string]GoOffset{"msgCh": RedisPubSubMsgChPos, "allCh": RedisPubSubAllChPos},
 	},
 	"github.com/redis/go-redis/v9.Message": {
 		lib: "github.com/redis/go-redis/v9",
