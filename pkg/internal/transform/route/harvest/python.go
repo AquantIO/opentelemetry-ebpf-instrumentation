@@ -24,7 +24,16 @@ const (
 	maxPythonFiles     = 10_000
 	pyLit              = `(?:[rRuU])?(?:"([^"\r\n]*)"|'([^'\r\n]*)')`
 	pyObj              = `(?:[A-Za-z_][A-Za-z0-9_]*\.)+`
+	pyName             = `([A-Za-z_][A-Za-z0-9_]*)`
+	pyAnnotation       = `(?:\s*:[^=]+)?`
 )
+
+// pyStringConstantPattern matches a name bound to a single string literal, with
+// an optional annotation: PREFIX = "/users" or PREFIX: Final = r'/users'.
+var pyStringConstantPattern = regexp.MustCompile(`^` + pyName + pyAnnotation + `\s*=\s*` + pyLit + `\s*(?:#.*)?$`)
+
+// pyRebindPattern matches any other statement that binds a name: PREFIX = make_prefix(), PREFIX += "/v2".
+var pyRebindPattern = regexp.MustCompile(`^` + pyName + pyAnnotation + `\s*(?:[-+*/%@&|^]|//|\*\*|<<|>>)?=[^=]`)
 
 var pySkipDirs = map[string]struct{}{
 	".hg":           {},
@@ -147,8 +156,13 @@ func (e *pythonExtractor) scanFile(path string) error {
 	djangoLists := map[string]*djangoList{}
 	djangoAliases := map[string]string{}
 	hasDjangoPath := false
+	constants := map[string]string{}
+	moduleLevel := false
 	scanStmt := func(text string) {
-		scanPythonStmt(text, e.routes)
+		if moduleLevel {
+			scanPyStringConstant(text, constants)
+		}
+		scanPythonStmt(text, e.routes, constants)
 		if match := djangoFromImportAliasPattern.FindStringSubmatch(text); match != nil {
 			djangoAliases[match[3]] = match[1] + "." + match[2]
 		} else if match := djangoImportAliasPattern.FindStringSubmatch(text); match != nil {
@@ -173,12 +187,14 @@ func (e *pythonExtractor) scanFile(path string) error {
 	var stmt strings.Builder
 	depth := 0
 	for scan.Scan() {
-		line := strings.TrimSpace(scan.Text())
+		raw := scan.Text()
+		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 
 		if stmt.Len() == 0 {
+			moduleLevel = len(raw) == len(strings.TrimLeft(raw, " \t"))
 			depth = parenDelta(line)
 			startsStmt := startsFastAPI(line) || startsFlask(line) ||
 				djangoImportStart.MatchString(line) ||
@@ -214,9 +230,29 @@ func (e *pythonExtractor) scanFile(path string) error {
 	return nil
 }
 
-func scanPythonStmt(stmt string, routes map[string]struct{}) {
-	scanFastAPI(stmt, routes)
+func scanPythonStmt(stmt string, routes map[string]struct{}, constants map[string]string) {
+	scanFastAPI(stmt, routes, constants)
 	scanFlask(stmt, routes)
+}
+
+// scanPyStringConstant records the route-like string constant that a module
+// statement binds, and forgets a name that the statement binds to anything else.
+// Like the literals this harvester reads, the value is taken as written.
+func scanPyStringConstant(stmt string, constants map[string]string) {
+	match := pyStringConstantPattern.FindStringSubmatch(stmt)
+	if match == nil {
+		if rebind := pyRebindPattern.FindStringSubmatch(stmt); rebind != nil {
+			delete(constants, rebind[1])
+		}
+		return
+	}
+
+	name, value := match[1], match[2]+match[3]
+	if !strings.HasPrefix(value, "/") {
+		delete(constants, name)
+		return
+	}
+	constants[name] = value
 }
 
 // parenDelta returns opening minus closing parentheses and square brackets on a
