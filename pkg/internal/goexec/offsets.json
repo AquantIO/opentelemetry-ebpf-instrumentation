@@ -4,7 +4,7 @@
       "len": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -18,7 +18,7 @@
       "buf": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -30,7 +30,7 @@
       "w": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -44,7 +44,7 @@
       "buf": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -56,7 +56,7 @@
       "n": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -68,7 +68,7 @@
       "wr": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -82,7 +82,7 @@
       "val": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -96,7 +96,7 @@
       "ci": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1020,7 +1020,7 @@
       "Array": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1032,7 +1032,7 @@
       "Chan": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1044,7 +1044,7 @@
       "Func": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1056,7 +1056,7 @@
       "Interface": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1068,7 +1068,7 @@
       "KindDirectIface": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1080,7 +1080,7 @@
       "Map": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1092,7 +1092,7 @@
       "Pointer": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1104,7 +1104,7 @@
       "Slice": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1116,7 +1116,7 @@
       "Struct": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1128,7 +1128,7 @@
       "TFlagExtraStar": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1140,7 +1140,7 @@
       "TFlagUncommon": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1154,7 +1154,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1168,7 +1168,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1182,7 +1182,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1196,7 +1196,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1208,7 +1208,7 @@
       "Fun": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1220,7 +1220,7 @@
       "Inter": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1232,7 +1232,7 @@
       "Type": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1246,7 +1246,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1258,7 +1258,7 @@
       "Methods": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1272,7 +1272,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1286,7 +1286,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1300,7 +1300,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1314,7 +1314,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1328,7 +1328,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1342,7 +1342,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1356,7 +1356,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1370,7 +1370,7 @@
       "$size": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1382,7 +1382,7 @@
       "Kind_": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1394,7 +1394,7 @@
       "Str": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1406,7 +1406,7 @@
       "TFlag": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1420,7 +1420,7 @@
       "PkgPath": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1434,7 +1434,7 @@
       "Sysfd": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1448,7 +1448,7 @@
       "IP": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1460,7 +1460,7 @@
       "Port": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1474,7 +1474,7 @@
       "conn": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1488,7 +1488,7 @@
       "fd": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1502,7 +1502,7 @@
       "laddr": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1514,7 +1514,7 @@
       "pfd": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1526,7 +1526,7 @@
       "raddr": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1540,7 +1540,7 @@
       "ContentLength": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1552,7 +1552,7 @@
       "Header": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1564,7 +1564,7 @@
       "Method": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1576,7 +1576,7 @@
       "URL": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1590,7 +1590,7 @@
       "ContentLength": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1602,7 +1602,7 @@
       "StatusCode": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1616,7 +1616,7 @@
       "rwc": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1628,7 +1628,7 @@
       "tlsState": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1642,7 +1642,7 @@
       "fr": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.26.8"
+          "newest": "1.26.12"
         },
         "offsets": [
           {
@@ -1676,13 +1676,17 @@
           {
             "offset": 368,
             "since": "1.26.0"
+          },
+          {
+            "offset": 360,
+            "since": "1.26.9"
           }
         ]
       },
       "nextStreamID": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.26.8"
+          "newest": "1.26.12"
         },
         "offsets": [
           {
@@ -1722,7 +1726,7 @@
       "tconn": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.26.8"
+          "newest": "1.26.12"
         },
         "offsets": [
           {
@@ -1734,7 +1738,7 @@
       "tlsState": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.26.8"
+          "newest": "1.26.12"
         },
         "offsets": [
           {
@@ -1748,7 +1752,7 @@
       "w": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.26.8"
+          "newest": "1.26.12"
         },
         "offsets": [
           {
@@ -1766,7 +1770,7 @@
       "Fields": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.26.8"
+          "newest": "1.26.12"
         },
         "offsets": [
           {
@@ -1780,7 +1784,7 @@
       "conn": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.26.8"
+          "newest": "1.26.12"
         },
         "offsets": [
           {
@@ -1794,7 +1798,7 @@
       "conn": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1806,7 +1810,7 @@
       "tlsState": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1820,7 +1824,7 @@
       "fr": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1836,7 +1840,7 @@
       "nextStreamID": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1848,7 +1852,7 @@
       "tconn": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1860,7 +1864,7 @@
       "tlsState": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1874,7 +1878,7 @@
       "w": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1888,7 +1892,7 @@
       "Fields": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1902,7 +1906,7 @@
       "conn": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1916,7 +1920,7 @@
       "ServiceMethod": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1930,7 +1934,7 @@
       "R": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1944,7 +1948,7 @@
       "Host": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1956,7 +1960,7 @@
       "Path": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1968,7 +1972,7 @@
       "RawQuery": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1984,7 +1988,7 @@
       "Scheme": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -1998,7 +2002,7 @@
       "stats": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2012,7 +2016,7 @@
       "GCAssistTime": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2024,7 +2028,7 @@
       "GCDedicatedTime": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2036,7 +2040,7 @@
       "GCIdleTime": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2048,7 +2052,7 @@
       "GCPauseTime": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2060,7 +2064,7 @@
       "IdleTime": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2072,7 +2076,7 @@
       "ScavengeAssistTime": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2084,7 +2088,7 @@
       "ScavengeBgTime": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2096,7 +2100,7 @@
       "UserTime": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2110,7 +2114,7 @@
       "size": {
         "versions": {
           "oldest": "1.25.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2124,7 +2128,7 @@
       "gcPercent": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2152,7 +2156,7 @@
       "memoryLimit": {
         "versions": {
           "oldest": "1.19.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2166,7 +2170,7 @@
       "dataqsiz": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2178,7 +2182,7 @@
       "qcount": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2190,7 +2194,7 @@
       "recvx": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2206,7 +2210,7 @@
       "sendx": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2224,7 +2228,7 @@
       "committed": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2236,7 +2240,7 @@
       "inStacks": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2248,7 +2252,7 @@
       "largeAlloc": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2264,7 +2268,7 @@
       "largeAllocCount": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2280,7 +2284,7 @@
       "smallAllocCount": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2296,7 +2300,7 @@
       "smallFreeCount": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2314,7 +2318,7 @@
       "etext": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2326,7 +2330,7 @@
       "itaboffset": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2338,7 +2342,7 @@
       "itabsize": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2350,7 +2354,7 @@
       "maxpc": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2362,7 +2366,7 @@
       "minpc": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2374,7 +2378,7 @@
       "pcHeader": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2386,7 +2390,7 @@
       "pclntable": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2398,7 +2402,7 @@
       "text": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2410,7 +2414,7 @@
       "typedesclen": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2422,7 +2426,7 @@
       "types": {
         "versions": {
           "oldest": "1.27.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2436,7 +2440,7 @@
       "buckhash_sys": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2452,7 +2456,7 @@
       "gcMiscSys": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2468,7 +2472,7 @@
       "heapStats": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2484,7 +2488,7 @@
       "mcache_sys": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2500,7 +2504,7 @@
       "mspan_sys": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2516,7 +2520,7 @@
       "numgc": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2536,7 +2540,7 @@
       "other_sys": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2552,7 +2556,7 @@
       "stacks_sys": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2570,7 +2574,7 @@
       "key": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2584,7 +2588,7 @@
       "gFree": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2610,7 +2614,7 @@
       "gFree": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2634,7 +2638,7 @@
       "goidgen": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2646,7 +2650,7 @@
       "ngsys": {
         "versions": {
           "oldest": "1.17.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2666,7 +2670,7 @@
       "stwTotalTimeGC": {
         "versions": {
           "oldest": "1.22.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2686,7 +2690,7 @@
       "timeToRun": {
         "versions": {
           "oldest": "1.20.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2708,7 +2712,7 @@
       "overflow": {
         "versions": {
           "oldest": "1.20.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2720,7 +2724,7 @@
       "underflow": {
         "versions": {
           "oldest": "1.20.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2734,7 +2738,7 @@
       "cpuStats": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
@@ -2758,7 +2762,7 @@
       "full": {
         "versions": {
           "oldest": "1.23.0",
-          "newest": "1.27.2"
+          "newest": "1.27.5"
         },
         "offsets": [
           {
