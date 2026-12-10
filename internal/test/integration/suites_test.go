@@ -1130,6 +1130,19 @@ func TestSuite_PythonSQLSSL(t *testing.T) {
 	require.NoError(t, compose.Close())
 }
 
+// psycopg[binary] encrypts with the OpenSSL its wheel bundles under renamed files, not the system libssl
+func TestSuite_PythonSQLSSLBinary(t *testing.T) {
+	compose, err := docker.ComposeSuite("docker-compose-python-sql-ssl.yml", path.Join(pathOutput, "test-suite-python-sql-ssl-binary.log"))
+	require.NoError(t, err)
+
+	compose.Env = append(compose.Env, `OTEL_EBPF_OPEN_PORT=8080`, `OTEL_EBPF_EXECUTABLE_PATH=`, `TEST_SERVICE_PORTS=8381:8080`,
+		`PYTHON_SQL_SSL_DOCKERFILE=Dockerfile_ssl_binary`, `PYTHON_SQL_SSL_IMAGE=hatest-testserver-python-sql-ssl-binary`)
+	require.NoError(t, compose.Up())
+	t.Run("Python SQL metrics", testREDMetricsPythonSQLSSL)
+	runWeaverValidation(t)
+	require.NoError(t, compose.Close())
+}
+
 func TestSuite_PythonTLS(t *testing.T) {
 	compose, err := docker.ComposeSuite("docker-compose-python.yml", path.Join(pathOutput, "test-suite-python-tls.log"))
 	require.NoError(t, err)

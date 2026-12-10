@@ -15,8 +15,8 @@ services:
   testserver:
     build:
       context: ../../../internal/test/integration/components/pythonsql/
-      dockerfile: Dockerfile_ssl
-    image: hatest-testserver-python-sql
+      dockerfile: ${PYTHON_SQL_SSL_DOCKERFILE:-Dockerfile_ssl}
+    image: ${PYTHON_SQL_SSL_IMAGE:-hatest-testserver-python-sql}
     ports:
       - "${TEST_SERVICE_PORTS}"
     depends_on:
