@@ -129,6 +129,41 @@ func TestHandlePostgresTruncatedParse(t *testing.T) {
 		}, span.SQLError)
 	})
 
+	t.Run("creates a span when the reply is cut inside the row description", func(t *testing.T) {
+		// A wide SELECT: ParseComplete and BindComplete fit in the captured reply, the RowDescription does not,
+		// so no DataRow or CommandComplete is visible.
+		response := append(postgresTestPacket('1', nil), postgresTestPacket('2', nil)...)
+		response = append(response, postgresTestPacket('T', make([]byte, 700))...)
+
+		span, err := handlePostgres(
+			newPostgresTestContext(),
+			&TCPRequestInfo{},
+			largebuf.NewLargeBufferFrom(parseCapture),
+			largebuf.NewLargeBufferFrom(response[:128]),
+		)
+
+		require.NoError(t, err)
+		assert.Equal(t, "SELECT", span.Method)
+		assert.Equal(t, "restaurants", span.Path)
+		assert.Equal(t, capturedQuery, span.Statement)
+		assert.Equal(t, "EXECUTE", span.SQLCommand)
+		assert.Zero(t, span.Status)
+	})
+
+	t.Run("a cut row description without BindComplete stays a prepare", func(t *testing.T) {
+		// Parse and Describe of a statement, no Bind: the server describes the rows but runs nothing.
+		response := append(postgresTestPacket('1', nil), postgresTestPacket('T', make([]byte, 700))...)
+
+		_, err := handlePostgres(
+			newPostgresTestContext(),
+			&TCPRequestInfo{},
+			largebuf.NewLargeBufferFrom(parseCapture),
+			largebuf.NewLargeBufferFrom(response[:128]),
+		)
+
+		require.ErrorIs(t, err, errIgnore)
+	})
+
 	t.Run("creates a span when the reply shows successful execution", func(t *testing.T) {
 		ctx := newPostgresTestContext()
 		response := append(postgresTestPacket('1', nil), postgresTestPacket('2', nil)...)
@@ -213,6 +248,18 @@ func TestPostgresMessagesIterator(t *testing.T) {
 				{
 					typ:     "PARSE",
 					data:    []byte("\x00SELECT"),
+					partial: true,
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "truncated Bind message",
+			buf:  append([]byte{'B', 0, 0, 0, 40}, []byte("\x00_pg3_0\x00\x00")...),
+			want: []postgresMessage{
+				{
+					typ:     "BIND",
+					data:    []byte("\x00_pg3_0\x00\x00"),
 					partial: true,
 				},
 			},
@@ -605,5 +652,75 @@ func TestHandlePostgresExecuteOfKnownPreparedStatement(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "UPDATE", span.Method)
 		assert.Equal(t, "contacts", span.Path)
+	})
+}
+
+// postgresBindWithParam is a Bind of statement to the unnamed portal with one text parameter.
+func postgresBindWithParam(statement string, param []byte) []byte {
+	body := append([]byte("\x00"+statement+"\x00"), 0, 0) // portal, statement, no parameter formats
+	body = binary.BigEndian.AppendUint16(body, 1)
+	body = binary.BigEndian.AppendUint32(body, uint32(len(param)))
+	body = append(body, param...)
+	body = append(body, 0, 0) // no result formats
+	return postgresTestPacket('B', body)
+}
+
+func TestHandlePostgresTruncatedBind(t *testing.T) {
+	// A Bind with large parameters (a JSON document) fills the 256 captured bytes, so its Execute is not visible.
+	bigBind := append(postgresBindWithParam("_pg3_0", []byte(strings.Repeat("j", 600))), postgresTestPacket('E', make([]byte, 5))...)
+	bigBind = bigBind[:256]
+	// The reply of an INSERT ... RETURNING: BindComplete, then a RowDescription and DataRow cut by the 128 captured bytes.
+	cutReply := append(postgresTestPacket('2', nil), postgresTestPacket('T', make([]byte, 200))...)
+	cutReply = cutReply[:128]
+
+	t.Run("unknown statement is reported as EXECUTE", func(t *testing.T) {
+		span, err := handlePostgresBuffers(t, newPostgresTestContext(), bigBind, cutReply)
+
+		require.NoError(t, err)
+		assert.Equal(t, request.EventTypeSQLClient, span.Type)
+		assert.Equal(t, "EXECUTE", span.Method)
+		assert.Empty(t, span.Statement)
+	})
+
+	t.Run("known statement keeps its text", func(t *testing.T) {
+		ctx := newPostgresTestContext()
+		preparePostgresStatement(t, ctx, "_pg3_0", "INSERT INTO orders (details) VALUES ($1) RETURNING created_at")
+
+		span, err := handlePostgresBuffers(t, ctx, bigBind, cutReply)
+
+		require.NoError(t, err)
+		assert.Equal(t, "INSERT", span.Method)
+		assert.Equal(t, "orders", span.Path)
+		assert.Equal(t, "EXECUTE", span.SQLCommand)
+	})
+
+	t.Run("statement parsed earlier in the same request", func(t *testing.T) {
+		query := "INSERT INTO orders (details) VALUES ($1) RETURNING created_at"
+		req := append(postgresTestPacket(kPostgresParse, postgresParseTestBody("", query)),
+			postgresBindWithParam("", []byte(strings.Repeat("j", 600)))...)
+		req = append(req, postgresTestPacket('E', make([]byte, 5))...)
+		reply := append(postgresTestPacket('1', nil), cutReply...)
+
+		span, err := handlePostgresBuffers(t, newPostgresTestContext(), req[:256], reply[:128])
+
+		require.NoError(t, err)
+		assert.Equal(t, "INSERT", span.Method)
+		assert.Equal(t, "orders", span.Path)
+		assert.Equal(t, query, span.Statement)
+	})
+
+	t.Run("a refused Bind is reported with the error of the reply", func(t *testing.T) {
+		span, err := handlePostgresBuffers(t, newPostgresTestContext(), bigBind, postgresErrorResponse("08P01", "bind message has 2 parameter formats"))
+
+		require.NoError(t, err)
+		assert.Equal(t, "EXECUTE", span.Method)
+		assert.Equal(t, 1, span.Status)
+		assert.Equal(t, &request.SQLError{SQLState: "08P01", Message: "bind message has 2 parameter formats"}, span.SQLError)
+	})
+
+	t.Run("left to the generic matcher when the reply shows nothing", func(t *testing.T) {
+		_, err := handlePostgresBuffers(t, newPostgresTestContext(), bigBind, postgresTestPacket('N', make([]byte, 20)))
+
+		require.ErrorIs(t, err, errFallback)
 	})
 }

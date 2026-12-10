@@ -409,6 +409,18 @@ func parsePostgresBindNames(data []byte) (portalName, statementName string, ok b
 	return string(data[:portalEnd]), unix.ByteSliceToString(data[stmtStart:]), true
 }
 
+// postgresBindNamesComplete reports whether a BIND cut by the capture still holds both of its names.
+func postgresBindNamesComplete(data []byte) bool {
+	portalEnd := bytes.IndexByte(data, 0)
+
+	return portalEnd >= 0 && bytes.IndexByte(data[portalEnd+1:], 0) >= 0
+}
+
+// postgresRequestCut reports whether the iterator stopped because the capture ended inside a message.
+func postgresRequestCut(err error) bool {
+	return errors.Is(err, errPGRemainingTooShortHeader) || errors.Is(err, errPGRemainingTooShortMessageData)
+}
+
 type postgresMessageIterator struct {
 	r   largebuf.LargeBufferReader
 	err error
@@ -447,7 +459,9 @@ func (it *postgresMessageIterator) next() (msg postgresMessage) {
 	payloadSize := size - sqlprune.PostgresHdrSize + 1
 	partial := false
 	if it.r.Remaining() < int(payloadSize) {
-		if msgType != "PARSE" {
+		// A PARSE or a BIND cut by the capture is still useful: the statement text, or the portal and
+		// statement names, are at its start.
+		if msgType != "PARSE" && msgType != "BIND" {
 			it.err = errPGRemainingTooShortMessageData
 			return
 		}
@@ -474,7 +488,15 @@ func (it *postgresMessageIterator) next() (msg postgresMessage) {
 
 type postgresResponse struct {
 	executed bool
+	// bound: the reply carries BindComplete, so the request carried a Bind.
+	bound    bool
 	sqlError *request.SQLError
+}
+
+// ran reports whether the reply shows that a Bind of the request was accepted, or that its statement
+// ran or failed.
+func (r postgresResponse) ran() bool {
+	return r.executed || r.bound || r.sqlError != nil
 }
 
 func parsePostgresResponse(response []byte) postgresResponse {
@@ -502,6 +524,8 @@ func parsePostgresResponse(response []byte) postgresResponse {
 		response = response[messageSize:]
 	}
 
+	result.bound = bound
+
 	return result
 }
 
@@ -515,6 +539,12 @@ func handlePostgres(parseCtx *EBPFParseContext, event *TCPRequestInfo, requestBu
 		// executedUnknownStatement is set by an EXECUTE whose statement text is unknown. A later
 		// message of the same request can still name the span; otherwise it is reported as EXECUTE.
 		executedUnknownStatement bool
+
+		// boundStatement is the statement of the last BIND of the request. cutAfterBind is set when the
+		// capture ended in or after that BIND: its EXECUTE is in the part OBI did not capture.
+		boundStatement string
+		hasBind        bool
+		cutAfterBind   bool
 	)
 
 	reqR := requestBuffer.NewReader()
@@ -545,6 +575,10 @@ Loop:
 			break
 		}
 		if it.err != nil {
+			if hasBind && postgresRequestCut(it.err) && response.ran() {
+				cutAfterBind = true
+				break Loop
+			}
 			slog.Debug("failed to parse Postgres request messages", "error", it.err)
 			return span, errFallback
 		}
@@ -568,7 +602,9 @@ Loop:
 				stmtName: stmtName,
 			}, stmt)
 
-			if !msg.partial || !response.executed {
+			// The reply capture often ends before the first DataRow or CommandComplete. BindComplete
+			// shows that this request carried a Bind, which clients send together with its Execute.
+			if !msg.partial || (!response.executed && !response.bound) {
 				continue
 			}
 
@@ -578,6 +614,11 @@ Loop:
 			break Loop
 		case "BIND":
 			portal, stmtName, ok := parsePostgresBindNames(msg.data)
+			if msg.partial && (!ok || !postgresBindNamesComplete(msg.data) || !response.ran()) {
+				// nothing to report the cut BIND by: left to the generic matcher, as before
+				slog.Debug("Postgres BIND cut by the capture", "namesParsed", ok)
+				return span, errFallback
+			}
 			if !ok {
 				continue
 			}
@@ -586,6 +627,12 @@ Loop:
 				connInfo:   event.ConnInfo,
 				portalName: portal,
 			}, stmtName)
+			boundStatement, hasBind = stmtName, true
+
+			if msg.partial {
+				cutAfterBind = true
+				break Loop
+			}
 
 			continue
 		case "EXECUTE":
@@ -619,6 +666,22 @@ Loop:
 			break Loop
 		default:
 			continue
+		}
+	}
+
+	if !hasSpan && cutAfterBind {
+		text, found := parseCtx.postgresPreparedStatements.Get(postgresPreparedStatementsKey{
+			connInfo: event.ConnInfo,
+			stmtName: boundStatement,
+		})
+		if found {
+			stmt = text
+			op, tables = sqlprune.SQLParseOperationAndTables(stmt)
+			msg.typ = "EXECUTE"
+			hasSpan = true
+		} else {
+			slog.Debug("Postgres BIND of an unknown statement, EXECUTE not captured", "stmtName", boundStatement)
+			executedUnknownStatement = true
 		}
 	}
 
