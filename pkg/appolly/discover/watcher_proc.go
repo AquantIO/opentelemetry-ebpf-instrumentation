@@ -36,6 +36,9 @@ import (
 const (
 	defaultPollInterval = 5 * time.Second
 	emptyDuration       = time.Duration(0)
+	// processAgeUnread marks a process whose age was not read when the processes were listed: only a process the
+	// watcher has not seen before needs it, so it is read then, not for every process on every poll.
+	processAgeUnread = time.Duration(-1)
 	// procStatBufSize safely fits /proc/<pid>/stat for our parsing path.
 	procStatBufSize = 4096
 )
@@ -307,9 +310,13 @@ func (pa *pollAccounter) processTooNew(proc ProcessAttrs) bool {
 	if existingProcess {
 		return false
 	}
+	age := proc.processAge
+	if age == processAgeUnread {
+		age = processAgeFunc(proc.pid)
+	}
 	// if we see duration of 0, it means we need to consider this process, since it was
 	// very likely forcibly scanned because of open ports event
-	return proc.processAge != time.Duration(0) && (proc.processAge < pa.cfg.Discovery.MinProcessAge)
+	return age != time.Duration(0) && (age < pa.cfg.Discovery.MinProcessAge)
 }
 
 // snapshot compares the current processes with the status of the previous poll
@@ -572,7 +579,7 @@ func fetchProcessPorts(scanPorts bool) (map[app.PID]ProcessAttrs, error) {
 
 	for _, pid := range pids {
 		if !scanPorts {
-			processes[app.PID(pid)] = ProcessAttrs{pid: app.PID(pid), detectedType: svc.InstrumentableUnknown, openPorts: []uint32{}, processAge: processAgeFunc(app.PID(pid))}
+			processes[app.PID(pid)] = ProcessAttrs{pid: app.PID(pid), detectedType: svc.InstrumentableUnknown, openPorts: []uint32{}, processAge: processAgeUnread}
 			continue
 		}
 		conns, err := net.ConnectionsPid("inet", pid)

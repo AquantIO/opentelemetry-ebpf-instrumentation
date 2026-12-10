@@ -259,14 +259,13 @@ func sort(events []Event[ProcessAttrs]) []Event[ProcessAttrs] {
 }
 
 func TestMinProcessAge(t *testing.T) {
-	count := 1
+	ages := map[app.PID]time.Duration{1: 2 * time.Second, 2: 3 * time.Second, 3: 0}
+	reads := 0
 	processAgeFunc = func(pid app.PID) time.Duration {
-		if pid == 3 {
-			return time.Duration(0)
-		}
-		count++
-		return time.Duration(count * 1000000 * 1000)
+		reads++
+		return ages[pid]
 	}
+	t.Cleanup(func() { processAgeFunc = ProcessAgeFunc() })
 
 	processPidsFunc = func() ([]int32, error) {
 		return []int32{1, 2, 3}, nil
@@ -278,55 +277,41 @@ func TestMinProcessAge(t *testing.T) {
 	cfg, err := obi.LoadConfig(userConfig)
 	require.NoError(t, err)
 
-	channelReturner := make(chan chan<- watcher.Event)
-
 	acc := pollAccounter{
 		cfg:      cfg,
 		interval: time.Hour, // don't let the inner loop mess with our test
+		pids:     map[app.PID]ProcessAttrs{},
 		pidPorts: map[pidPort]ProcessAttrs{},
-		listProcesses: func(bool) (map[app.PID]ProcessAttrs, error) {
-			return nil, nil
-		},
-		executableReady: func(_ app.PID) (string, bool) {
-			return "", true
-		},
-		loadBPFWatcher: func(_ context.Context, _ *ebpfcommon.EBPFEventContext, _ *obi.Config, events chan<- watcher.Event) error {
-			channelReturner <- events
-			return nil
-		},
-		loadBPFLogger: func(context.Context, *ebpfcommon.EBPFEventContext, *obi.Config) error {
-			return nil
-		},
-		stateMux:          sync.Mutex{},
-		bpfWatcherEnabled: false,
-		fetchPorts:        true,
-		findingCriteria:   FindingCriteria(cfg),
-		output:            msg.NewQueue[[]Event[ProcessAttrs]](msg.ChannelBufferLen(1)),
 	}
 
+	// listing the processes reads no ages: only a process the watcher has not seen before needs one
 	procs, err := fetchProcessPorts(false)
 	require.NoError(t, err)
-	process, ok := procs[app.PID(1)]
+	assert.Zero(t, reads)
 
+	process, ok := procs[app.PID(1)]
 	assert.True(t, ok)
 	assert.True(t, acc.processTooNew(process))
 
 	// Pid 3 has 0 duration meaning we had to scan it without checking duration
 	// it's never too new
 	process, ok = procs[app.PID(3)]
-
 	assert.True(t, ok)
 	assert.False(t, acc.processTooNew(process))
 
-	for range 10 {
-		procs, err = fetchProcessPorts(false)
-		require.NoError(t, err)
-	}
-
+	// later polls see pid 1 older
+	ages[1] = 12 * time.Second
+	procs, err = fetchProcessPorts(false)
+	require.NoError(t, err)
 	process, ok = procs[app.PID(1)]
-
 	assert.True(t, ok)
 	assert.False(t, acc.processTooNew(process))
+
+	// the age of a process the watcher already knows is never read
+	acc.pids[app.PID(2)] = procs[app.PID(2)]
+	reads = 0
+	assert.False(t, acc.processTooNew(procs[app.PID(2)]))
+	assert.Zero(t, reads)
 }
 
 // TestForgetPIDs_ReemitsExistingProcess verifies that when a PID was already seen by the watcher,
