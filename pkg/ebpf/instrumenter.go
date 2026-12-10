@@ -497,17 +497,41 @@ func (i *instrumenter) uprobeModules(p Tracer, pid app.PID, maps []*procfs.ProcM
 			log.Debug(lib+" not linked, attempting to instrument executable", "path", instrPath)
 		}
 
-		mod, ok := modules[instrumentedIno]
-		if ok {
-			if filtered := dedupModuleProbes(mod.probes, pMap); len(filtered) > 0 {
-				mod.probes = append(mod.probes, filtered)
+		addUprobeModule(modules, instrumentedIno, lib, instrPath, pMap)
+
+		// A Python wheel can bundle its own copy of a library, such as the libssl that
+		// psycopg2-binary's libpq uses, next to the copy the rest of the process uses.
+		for _, libMap := range procs.VendoredLibPaths(lib, maps) {
+			vendoredPath, vendoredIno, ok := resolveLibMapPath(pid, libMap)
+			if !ok {
+				log.Debug("can't resolve vendored library copy", "lib", lib, "path", libMap.Pathname)
+				continue
 			}
-		} else {
-			modules[instrumentedIno] = &uprobeModule{lib: lib, instrPath: instrPath, probes: []map[string][]*ebpfcommon.ProbeDesc{pMap}}
+
+			log.Debug("instrumenting vendored library copy", "lib", lib, "path", libMap.Pathname, "ino", vendoredIno)
+			addUprobeModule(modules, vendoredIno, lib, vendoredPath, pMap)
 		}
 	}
 
 	return modules
+}
+
+func addUprobeModule(
+	modules map[uint64]*uprobeModule,
+	ino uint64,
+	lib string,
+	instrPath string,
+	pMap map[string][]*ebpfcommon.ProbeDesc,
+) {
+	mod, ok := modules[ino]
+	if !ok {
+		modules[ino] = &uprobeModule{lib: lib, instrPath: instrPath, probes: []map[string][]*ebpfcommon.ProbeDesc{pMap}}
+		return
+	}
+
+	if filtered := dedupModuleProbes(mod.probes, pMap); len(filtered) > 0 {
+		mod.probes = append(mod.probes, filtered)
+	}
 }
 
 // dedupModuleProbes filters out probe descriptors that would attach the same
@@ -694,20 +718,30 @@ func resolveInstrPath(
 	}
 
 	mappedPath := libMap.Pathname
-	libInstrPath := fmt.Sprintf("/proc/%d/map_files/%x-%x", pid, libMap.StartAddr, libMap.EndAddr)
-	if info, err := os.Stat(libInstrPath); err == nil {
-		if stat, ok := info.Sys().(*syscall.Stat_t); ok {
-			return libInstrPath, stat.Ino, mappedPath, true
-		}
-	}
-
-	if info, err := os.Stat(mappedPath); err == nil {
-		if stat, ok := info.Sys().(*syscall.Stat_t); ok {
-			return mappedPath, stat.Ino, mappedPath, true
-		}
+	if libInstrPath, ino, ok := resolveLibMapPath(pid, libMap); ok {
+		return libInstrPath, ino, mappedPath, true
 	}
 
 	return mappedPath, exeIno, mappedPath, true
+}
+
+// resolveLibMapPath returns a path to the file behind a library mapping and the
+// file's inode, preferring /proc/<pid>/map_files over the mapped path.
+func resolveLibMapPath(pid app.PID, libMap *procfs.ProcMap) (string, uint64, bool) {
+	mapFilesPath := fmt.Sprintf("/proc/%d/map_files/%x-%x", pid, libMap.StartAddr, libMap.EndAddr)
+
+	for _, path := range []string{mapFilesPath, libMap.Pathname} {
+		info, err := os.Stat(path)
+		if err != nil {
+			continue
+		}
+
+		if stat, ok := info.Sys().(*syscall.Stat_t); ok {
+			return path, stat.Ino, true
+		}
+	}
+
+	return "", 0, false
 }
 
 func (i *instrumenter) uprobes(pid app.PID, p Tracer, maps []*procfs.ProcMap) error {
