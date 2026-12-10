@@ -23,6 +23,10 @@ type postgresPreparedStatementsKey struct {
 	stmtName string
 }
 
+// postgresUnknownStatementOperation names the operation of an EXECUTE whose prepared statement
+// text is unknown.
+const postgresUnknownStatementOperation = "EXECUTE"
+
 type postgresPortalsKey struct {
 	connInfo   BpfConnectionInfoT
 	portalName string
@@ -507,6 +511,10 @@ func handlePostgres(parseCtx *EBPFParseContext, event *TCPRequestInfo, requestBu
 		op, stmt string
 		tables   []string
 		span     request.Span
+
+		// executedUnknownStatement is set by an EXECUTE whose statement text is unknown. A later
+		// message of the same request can still name the span; otherwise it is reported as EXECUTE.
+		executedUnknownStatement bool
 	)
 
 	reqR := requestBuffer.NewReader()
@@ -599,7 +607,10 @@ Loop:
 
 			stmt, found = parseCtx.postgresPreparedStatements.Get(preparedStmtKey)
 			if !found {
+				// The statement was prepared before OBI attached to the connection, or its PARSE
+				// was evicted from the cache: the execution is still reported, without its text.
 				slog.Debug("Postgres EXECUTE command with unknown statement", "stmtName", stmtName)
+				executedUnknownStatement = true
 				continue
 			}
 
@@ -609,6 +620,12 @@ Loop:
 		default:
 			continue
 		}
+	}
+
+	if !hasSpan && executedUnknownStatement {
+		op, stmt, tables = postgresUnknownStatementOperation, "", nil
+		msg.typ = "EXECUTE"
+		hasSpan = true
 	}
 
 	if !hasSpan {
