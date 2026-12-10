@@ -302,6 +302,7 @@ func (ta *traceAttacher) getTracer(ctx context.Context, ie *ebpf.Instrumentable)
 		}
 		// allowing the tracer to forward traces from the new PID and its children processes
 		ta.monitorPIDs(ctx, tracer, ie)
+		ta.rescanLibrariesLater(ctx, tracer, ie)
 		ta.Metrics.InstrumentProcess(ie.FileInfo.ExecutableName())
 		ta.log.Debug(".done")
 		return true
@@ -418,6 +419,7 @@ func (ta *traceAttacher) getTracer(ctx context.Context, ie *ebpf.Instrumentable)
 	} else {
 		ta.reusableGoTracer = tracer
 	}
+	ta.rescanLibrariesLater(ctx, tracer, ie)
 	ta.Metrics.InstrumentProcess(ie.FileInfo.ExecutableName())
 	ta.log.Debug(".done")
 	return true
@@ -512,6 +514,7 @@ func (ta *traceAttacher) reuseTracer(ctx context.Context, tracer *ebpf.ProcessTr
 		tracer:     tracer,
 		generation: ie.ExecutableGeneration,
 	}
+	ta.rescanLibrariesLater(ctx, tracer, ie)
 	ta.Metrics.InstrumentProcess(ie.FileInfo.ExecutableName())
 
 	return true
