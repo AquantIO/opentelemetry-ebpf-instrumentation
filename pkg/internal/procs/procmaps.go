@@ -5,6 +5,7 @@ package procs // import "go.opentelemetry.io/obi/pkg/internal/procs"
 
 import (
 	"debug/elf"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -33,6 +34,44 @@ func LibPath(name string, maps []*procfs.ProcMap) *procfs.ProcMap {
 	}
 
 	return nil
+}
+
+// auditwheelHashLen is the length of the content hash that auditwheel adds to
+// the name of every shared library it bundles into a Python wheel.
+const auditwheelHashLen = 8
+
+// VendoredLibPaths returns the executable mappings of the copies of a shared
+// library, given as "libssl.so", that Python wheels bundle. auditwheel renames
+// each copy with a hash of its content: psycopg2-binary ships libssl.so.1.1 as
+// psycopg2_binary.libs/libssl-ce04ce0e.so.1.1, which LibPath does not match.
+func VendoredLibPaths(name string, maps []*procfs.ProcMap) []*procfs.ProcMap {
+	base, ok := strings.CutSuffix(name, ".so")
+	if !ok || strings.Contains(base, ".") {
+		return nil
+	}
+
+	var vendored []*procfs.ProcMap
+	for _, m := range maps {
+		if m.Perms.Execute && isVendoredCopy(filepath.Base(m.Pathname), base) {
+			vendored = append(vendored, m)
+		}
+	}
+
+	return vendored
+}
+
+func isVendoredCopy(fileName, base string) bool {
+	rest, ok := strings.CutPrefix(fileName, base+"-")
+	if !ok || len(rest) < auditwheelHashLen {
+		return false
+	}
+
+	hash, suffix := rest[:auditwheelHashLen], rest[auditwheelHashLen:]
+	if _, err := hex.DecodeString(hash); err != nil {
+		return false
+	}
+
+	return suffix == ".so" || strings.HasPrefix(suffix, ".so.")
 }
 
 // FindExeBaseAddr returns the runtime load address of /proc/<pid>/exe.

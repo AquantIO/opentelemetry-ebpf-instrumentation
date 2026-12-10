@@ -27,6 +27,37 @@ func TestModulePathMatching(t *testing.T) {
 	assert.Nil(t, LibPath("libssl.so", maps))
 }
 
+func TestVendoredLibPaths(t *testing.T) {
+	const (
+		systemSSL     = "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+		psycopg2SSL   = "/app/site-packages/psycopg2_binary.libs/libssl-ce04ce0e.so.1.1"
+		psycopgSSL    = "/app/site-packages/psycopg_binary.libs/libssl-a3315354.so.3"
+		psycopgCrypto = "/app/site-packages/psycopg_binary.libs/libcrypto-81ffa89e.so.3"
+	)
+	maps := makeProcFSMaps([]string{
+		systemSSL,
+		psycopg2SSL,
+		psycopgSSL,
+		psycopgCrypto,
+		"/usr/lib64/libssl3.so",
+		"/app/site-packages/foo.libs/libssl-notahash.so.3",
+		"/app/site-packages/foo.libs/libssl-ce04ce0e.so3",
+	})
+	maps = append(maps, &procfs.ProcMap{
+		Pathname: "/app/site-packages/foo.libs/libssl-0123abcd.so.3",
+		Perms:    &procfs.ProcMapPermissions{Read: true},
+	})
+
+	assert.Equal(t, []*procfs.ProcMap{procPSFromPath(psycopg2SSL), procPSFromPath(psycopgSSL)},
+		VendoredLibPaths("libssl.so", maps))
+	assert.Equal(t, []*procfs.ProcMap{procPSFromPath(psycopgCrypto)}, VendoredLibPaths("libcrypto.so", maps))
+
+	assert.Empty(t, VendoredLibPaths("libuv.so", maps))
+	assert.Empty(t, VendoredLibPaths("node", maps))
+	assert.Empty(t, VendoredLibPaths("libpython3.", maps))
+	assert.Empty(t, VendoredLibPaths("libSystem.Security.Cryptography.Native.OpenSsl.so", maps))
+}
+
 func makeProcFSMaps(paths []string) []*procfs.ProcMap {
 	res := []*procfs.ProcMap{}
 

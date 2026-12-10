@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 
 	"github.com/cilium/ebpf"
@@ -942,6 +943,62 @@ func TestUprobeModulesRespectsVersionedLibraryAnnotations(t *testing.T) {
 	assert.Contains(t, selectedSymbols, "_asyncio_Task___init__")
 	assert.Contains(t, selectedSymbols, "task_step_legacy")
 	assert.NotContains(t, selectedSymbols, "task_step")
+}
+
+func TestUprobeModulesInstrumentsVendoredLibraryCopies(t *testing.T) {
+	dir := t.TempDir()
+	systemSSL := createLibFile(t, dir, "libssl.so.3")
+	wheelSSL := createLibFile(t, dir, "psycopg2_binary.libs/libssl-ce04ce0e.so.1.1")
+	sslProbes := map[string][]*ebpfcommon.ProbeDesc{"SSL_read": {{}}}
+	tracer := stubTracer{uprobes: map[string]map[string][]*ebpfcommon.ProbeDesc{"libssl.so": sslProbes}}
+	i := &instrumenter{}
+
+	modules := i.uprobeModules(&tracer, app.PID(os.Getpid()), makeProcMaps(systemSSL, wheelSSL), "/proc/self/exe", 42, slog.Default())
+
+	require.Len(t, modules, 2)
+	for _, path := range []string{systemSSL, wheelSSL} {
+		module := modules[fileIno(t, path)]
+		require.NotNil(t, module, path)
+		assert.Equal(t, path, module.instrPath)
+		assert.Equal(t, []map[string][]*ebpfcommon.ProbeDesc{sslProbes}, module.probes)
+	}
+}
+
+func TestUprobeModulesKeepsExecutableFallbackNextToVendoredLibraryCopy(t *testing.T) {
+	wheelSSL := createLibFile(t, t.TempDir(), "psycopg_binary.libs/libssl-a3315354.so.3")
+	sslProbes := map[string][]*ebpfcommon.ProbeDesc{"SSL_read": {{}}}
+	tracer := stubTracer{uprobes: map[string]map[string][]*ebpfcommon.ProbeDesc{"libssl.so": sslProbes}}
+	i := &instrumenter{}
+
+	modules := i.uprobeModules(&tracer, app.PID(os.Getpid()), makeProcMaps(wheelSSL), "/proc/self/exe", 42, slog.Default())
+
+	require.Len(t, modules, 2)
+	require.NotNil(t, modules[42])
+	assert.Equal(t, "/proc/self/exe", modules[42].instrPath)
+	module := modules[fileIno(t, wheelSSL)]
+	require.NotNil(t, module)
+	assert.Equal(t, wheelSSL, module.instrPath)
+}
+
+func createLibFile(t *testing.T, dir, name string) string {
+	t.Helper()
+
+	path := filepath.Join(dir, name)
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+	require.NoError(t, os.WriteFile(path, nil, 0o644))
+
+	return path
+}
+
+func fileIno(t *testing.T, path string) uint64 {
+	t.Helper()
+
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	require.True(t, ok)
+
+	return stat.Ino
 }
 
 func TestUprobesRecordsFallbackExecutableOnceForMultipleProbeMaps(t *testing.T) {
