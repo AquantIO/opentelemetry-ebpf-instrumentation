@@ -496,3 +496,114 @@ func TestParsePostgresStartupTruncationSafety(t *testing.T) {
 		})
 	}
 }
+
+func postgresBindExecute(statement string) []byte {
+	bind := append([]byte("\x00"+statement+"\x00"), make([]byte, 6)...)
+	return append(postgresTestPacket('B', bind), postgresTestPacket('E', make([]byte, 5))...)
+}
+
+func postgresExecutedResponse() []byte {
+	return append(postgresTestPacket('2', nil), postgresTestPacket('C', []byte("SELECT 1\x00"))...)
+}
+
+func handlePostgresBuffers(t *testing.T, ctx *EBPFParseContext, req, resp []byte) (request.Span, error) {
+	t.Helper()
+
+	return handlePostgres(ctx, &TCPRequestInfo{}, largebuf.NewLargeBufferFrom(req), largebuf.NewLargeBufferFrom(resp))
+}
+
+func preparePostgresStatement(t *testing.T, ctx *EBPFParseContext, statement, query string) {
+	t.Helper()
+
+	parse := postgresTestPacket(kPostgresParse, postgresParseTestBody(statement, query))
+	_, err := handlePostgresBuffers(t, ctx, parse, postgresTestPacket('1', nil))
+	require.ErrorIs(t, err, errIgnore)
+}
+
+func TestHandlePostgresExecuteOfUnknownPreparedStatement(t *testing.T) {
+	t.Run("is reported as EXECUTE without text", func(t *testing.T) {
+		span, err := handlePostgresBuffers(t, newPostgresTestContext(), postgresBindExecute("_pg3_0"), postgresExecutedResponse())
+
+		require.NoError(t, err)
+		assert.Equal(t, request.EventTypeSQLClient, span.Type)
+		assert.Equal(t, "EXECUTE", span.Method)
+		assert.Empty(t, span.Path)
+		assert.Empty(t, span.Statement)
+		assert.Equal(t, "EXECUTE", span.SQLCommand)
+	})
+
+	t.Run("keeps the error of the reply", func(t *testing.T) {
+		response := append(postgresTestPacket('2', nil), postgresErrorResponse("23505", "duplicate key")...)
+
+		span, err := handlePostgresBuffers(t, newPostgresTestContext(), postgresBindExecute("_pg3_0"), response)
+
+		require.NoError(t, err)
+		assert.Equal(t, "EXECUTE", span.Method)
+		assert.Equal(t, 1, span.Status)
+		assert.Equal(t, &request.SQLError{SQLState: "23505", Message: "duplicate key"}, span.SQLError)
+	})
+
+	t.Run("several executions before Sync give one span", func(t *testing.T) {
+		req := append(postgresBindExecute("_pg3_0"), postgresBindExecute("_pg3_1")...)
+		req = append(req, postgresTestPacket('S', nil)...)
+
+		span, err := handlePostgresBuffers(t, newPostgresTestContext(), req, postgresExecutedResponse())
+
+		require.NoError(t, err)
+		assert.Equal(t, "EXECUTE", span.Method)
+	})
+
+	t.Run("Describe between Bind and Execute", func(t *testing.T) {
+		bind := append([]byte("\x00_pg3_0\x00"), make([]byte, 6)...)
+		req := append(postgresTestPacket('B', bind), postgresTestPacket('D', []byte("P\x00"))...)
+		req = append(req, postgresTestPacket('E', make([]byte, 5))...)
+
+		span, err := handlePostgresBuffers(t, newPostgresTestContext(), req, postgresExecutedResponse())
+
+		require.NoError(t, err)
+		assert.Equal(t, "EXECUTE", span.Method)
+	})
+
+	t.Run("a later statement of the same request names the span", func(t *testing.T) {
+		req := append(postgresBindExecute("_pg3_0"),
+			postgresTestPacket(kPostgresParse, postgresParseTestBody("_pg3_1", "SELECT id FROM contacts"))...)
+		req = append(req, postgresBindExecute("_pg3_1")...)
+		response := append(postgresTestPacket('1', nil), postgresExecutedResponse()...)
+
+		span, err := handlePostgresBuffers(t, newPostgresTestContext(), req, response)
+
+		require.NoError(t, err)
+		assert.Equal(t, "SELECT", span.Method)
+		assert.Equal(t, "contacts", span.Path)
+		assert.Equal(t, "SELECT id FROM contacts", span.Statement)
+	})
+}
+
+func TestHandlePostgresExecuteOfKnownPreparedStatement(t *testing.T) {
+	t.Run("keeps the statement text", func(t *testing.T) {
+		ctx := newPostgresTestContext()
+		preparePostgresStatement(t, ctx, "_pg3_0", "SELECT id FROM contacts WHERE id = $1")
+
+		span, err := handlePostgresBuffers(t, ctx, postgresBindExecute("_pg3_0"), postgresExecutedResponse())
+
+		require.NoError(t, err)
+		assert.Equal(t, "SELECT", span.Method)
+		assert.Equal(t, "contacts", span.Path)
+		assert.Equal(t, "SELECT id FROM contacts WHERE id = $1", span.Statement)
+	})
+
+	t.Run("is named again after a re-prepare", func(t *testing.T) {
+		ctx := newPostgresTestContext()
+
+		span, err := handlePostgresBuffers(t, ctx, postgresBindExecute("_pg3_0"), postgresExecutedResponse())
+		require.NoError(t, err)
+		assert.Equal(t, "EXECUTE", span.Method)
+
+		preparePostgresStatement(t, ctx, "_pg3_0", "UPDATE contacts SET name = $1")
+
+		span, err = handlePostgresBuffers(t, ctx, postgresBindExecute("_pg3_0"), postgresExecutedResponse())
+		require.NoError(t, err)
+		assert.Equal(t, "UPDATE", span.Method)
+		assert.Equal(t, "contacts", span.Path)
+	})
+}
