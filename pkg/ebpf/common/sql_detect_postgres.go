@@ -49,6 +49,10 @@ const (
 	// 1 byte type + 4 bytes length field.
 	pgHeaderLen = 5
 
+	// pgMaxMessageLen is the largest message length PostgreSQL accepts (MaxAllocSize). Text read as a header gives
+	// more: any letter in the first length byte means over a gigabyte.
+	pgMaxMessageLen = 0x3fffffff
+
 	// StartupMessage major protocol version (3.x: 3.0 since PG 7.4, 3.2 since PG 18)
 	pgStartupProtocolMajor = 3
 	// pgStartupMinLen: 4 bytes length + 4 bytes protocol + 1 byte terminator
@@ -451,7 +455,7 @@ func (it *postgresMessageIterator) next() (msg postgresMessage) {
 	msgType := sqlprune.SQLParseCommandID(request.DBPostgres, hdrBuf)
 	size := int32(binary.BigEndian.Uint32(hdrBuf[1:5]))
 
-	if size < sqlprune.PostgresHdrSize-1 {
+	if size < sqlprune.PostgresHdrSize-1 || size > pgMaxMessageLen {
 		it.err = errPGMalformedMessage
 		return
 	}
@@ -459,9 +463,10 @@ func (it *postgresMessageIterator) next() (msg postgresMessage) {
 	payloadSize := size - sqlprune.PostgresHdrSize + 1
 	partial := false
 	if it.r.Remaining() < int(payloadSize) {
-		// A PARSE or a BIND cut by the capture is still useful: the statement text, or the portal and
-		// statement names, are at its start.
-		if msgType != "PARSE" && msgType != "BIND" {
+		// A QUERY, a PARSE or a BIND cut by the capture is still useful: the statement text, or the portal and
+		// statement names, are at its start. A cut QUERY used to go to the generic matcher, which rejects any
+		// message declared longer than 3000 bytes, so long simple queries (psycopg2) were not reported.
+		if msgType != "QUERY" && msgType != "PARSE" && msgType != "BIND" {
 			it.err = errPGRemainingTooShortMessageData
 			return
 		}

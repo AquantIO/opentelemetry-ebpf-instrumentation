@@ -236,8 +236,9 @@ func TestPostgresMessagesIterator(t *testing.T) {
 		},
 		{
 			name: "buffer too short for message data",
-			// Header says length 20, but only 10 bytes in buffer (5 header + 5 data)
-			buf:     append([]byte{'Q', 0, 0, 0, 20}, []byte("short")...),
+			// Header says length 20, but only 10 bytes in buffer (5 header + 5 data). Only a cut Query, Parse
+			// or Bind is accepted; an Execute is not.
+			buf:     append([]byte{'E', 0, 0, 0, 20}, []byte("short")...),
 			want:    nil,
 			wantErr: true,
 		},
@@ -248,6 +249,18 @@ func TestPostgresMessagesIterator(t *testing.T) {
 				{
 					typ:     "PARSE",
 					data:    []byte("\x00SELECT"),
+					partial: true,
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "truncated Query message",
+			buf:  append([]byte{'Q', 0, 0, 0, 40}, []byte("SELECT id FROM")...),
+			want: []postgresMessage{
+				{
+					typ:     "QUERY",
+					data:    []byte("SELECT id FROM"),
 					partial: true,
 				},
 			},
@@ -723,4 +736,41 @@ func TestHandlePostgresTruncatedBind(t *testing.T) {
 
 		require.ErrorIs(t, err, errFallback)
 	})
+}
+
+func TestHandlePostgresLongSimpleQuery(t *testing.T) {
+	// psycopg2 sends a simple Query with the parameters inlined; an ORM query of many columns or a long IN list
+	// is often longer than 3000 bytes, past the size the generic matcher accepts.
+	long := func(query string) []byte {
+		return postgresTestPacket(kPostgresQuery, append([]byte(query+" /*"+strings.Repeat("x", 4000)+"*/"), 0))[:256]
+	}
+	reply := postgresTestPacket('T', make([]byte, 300))[:128]
+
+	t.Run("SELECT with its table in the capture", func(t *testing.T) {
+		span, err := handlePostgresBuffers(t, newPostgresTestContext(), long("SELECT id, name FROM contacts WHERE id IN (1, 2, 3)"), reply)
+
+		require.NoError(t, err)
+		assert.Equal(t, "SELECT", span.Method)
+		assert.Equal(t, "contacts", span.Path)
+		assert.Equal(t, "QUERY", span.SQLCommand)
+	})
+
+	t.Run("SELECT whose table is past the capture", func(t *testing.T) {
+		columns := strings.Repeat("contacts.some_long_column_name, ", 12)
+		span, err := handlePostgresBuffers(t, newPostgresTestContext(), long("SELECT "+columns+"contacts.id FROM contacts"), reply)
+
+		require.NoError(t, err)
+		assert.Equal(t, "SELECT", span.Method)
+	})
+}
+
+func TestHandlePostgresMidStreamFragment(t *testing.T) {
+	// A request that starts in the middle of a message and happens to begin with 'Q': the four bytes after it are
+	// text, which reads as a length of more than a gigabyte, above anything PostgreSQL accepts.
+	fragment := []byte("Quantity, price FROM orders; UPDATE orders SET price = 1 WHERE id = 2" + strings.Repeat(" x", 120))
+	reply := postgresTestPacket('T', make([]byte, 300))[:128]
+
+	_, err := handlePostgresBuffers(t, newPostgresTestContext(), fragment[:256], reply)
+
+	require.ErrorIs(t, err, errFallback)
 }
