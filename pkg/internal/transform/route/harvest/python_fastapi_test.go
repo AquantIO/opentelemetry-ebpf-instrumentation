@@ -20,7 +20,7 @@ func TestScanFastAPI(t *testing.T) {
 		`app.include_router(router, prefix='/api')`,
 	}
 	for _, line := range lines {
-		scanFastAPI(line, routes)
+		scanFastAPI(line, routes, nil)
 	}
 
 	assert.ElementsMatch(t, []string{
@@ -37,8 +37,31 @@ func TestScanFastAPISkipsUnsupportedForms(t *testing.T) {
 		`@app.get(`,
 		`"/split")`,
 	} {
-		scanFastAPI(line, routes)
+		scanFastAPI(line, routes, nil)
 	}
 
 	assert.Empty(t, routes)
+}
+
+func TestScanFastAPIResolvesStringConstants(t *testing.T) {
+	routes := map[string]struct{}{}
+	constants := map[string]string{
+		"PREFIX": "/internal/capabilities",
+		"API":    "/api",
+		"HEALTH": "/health",
+		"V1":     "/v1",
+	}
+	for _, line := range []string{
+		`controller = APIRouter( route_class=LoggingRouter, prefix=PREFIX, dependencies=[Depends(auth)], )`,
+		`app.include_router(router, prefix=API)`,
+		`@app.get(HEALTH)`,
+		`@app.get(path=HEALTH, include_in_schema=False)`,
+		`router = APIRouter(prefix=UNKNOWN)`,
+		`router = APIRouter(prefix=settings.PREFIX)`,
+		`router = APIRouter(prefix=V1 + "/beta")`,
+	} {
+		scanFastAPI(line, routes, constants)
+	}
+
+	assert.ElementsMatch(t, []string{"/api", "/health", "/internal/capabilities"}, routeKeys(routes))
 }

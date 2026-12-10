@@ -29,7 +29,16 @@ const (
 	maxPythonFiles     = 10_000
 	pyLit              = `(?:[rRuU])?(?:"([^"\r\n]*)"|'([^'\r\n]*)')`
 	pyObj              = `(?:[A-Za-z_][A-Za-z0-9_]*\.)+`
+	pyName             = `([A-Za-z_][A-Za-z0-9_]*)`
+	pyAnnotation       = `(?:\s*:[^=]+)?`
 )
+
+// pyStringConstantPattern matches a name bound to a single string literal, with
+// an optional annotation: PREFIX = "/users" or PREFIX: Final = r'/users'.
+var pyStringConstantPattern = regexp.MustCompile(`^` + pyName + pyAnnotation + `\s*=\s*([rRuU]?)(?:"([^"\r\n]*)"|'([^'\r\n]*)')$`)
+
+// pyRebindPattern matches any other statement that binds a name: PREFIX = make_prefix(), PREFIX += "/v2".
+var pyRebindPattern = regexp.MustCompile(`^` + pyName + pyAnnotation + `\s*(?:[-+*/%@&|^]|//|\*\*|<<|>>)?=[^=]`)
 
 var pySkipDirs = map[string]struct{}{
 	".hg":           {},
@@ -375,9 +384,14 @@ func (e *pythonExtractor) scanFile(ctx context.Context, path string) error {
 	djangoAliases := map[string]string{}
 	hasDjangoPath := false
 	aiohttp := aiohttpFile{enabled: e.aiohttp}
+	constants := map[string]string{}
+	moduleLevel := false
 	scanStmt := func(text string) {
+		if moduleLevel {
+			scanPyStringConstant(text, constants)
+		}
 		if !aiohttp.scan(text, e.routes) {
-			scanPythonStmt(text, e.routes)
+			scanPythonStmt(text, e.routes, constants)
 		}
 		if match := djangoFromImportAliasPattern.FindStringSubmatch(text); match != nil {
 			djangoAliases[match[3]] = match[1] + "." + match[2]
@@ -413,7 +427,9 @@ func (e *pythonExtractor) scanFile(ctx context.Context, path string) error {
 		}
 
 		if stmt.Len() == 0 {
-			aiohttp.startStatement(len(raw) - len(strings.TrimLeft(raw, " \t")))
+			indent := len(raw) - len(strings.TrimLeft(raw, " \t"))
+			aiohttp.startStatement(indent)
+			moduleLevel = indent == 0
 			depth = parenDelta(line)
 			startsStmt := startsFastAPI(line) || startsFlask(line) || aiohttp.starts(line) || startsPyramid(line) ||
 				djangoImportStart.MatchString(line) ||
@@ -452,10 +468,37 @@ func (e *pythonExtractor) scanFile(ctx context.Context, path string) error {
 	return ctx.Err()
 }
 
-func scanPythonStmt(stmt string, routes map[string]struct{}) {
-	scanFastAPI(stmt, routes)
+func scanPythonStmt(stmt string, routes map[string]struct{}, constants map[string]string) {
+	scanFastAPI(stmt, routes, constants)
 	scanFlask(stmt, routes)
 	scanPyramid(stmt, routes)
+}
+
+// scanPyStringConstant records the route-like string constant that a module
+// statement binds, and forgets a name that the statement binds to anything else.
+func scanPyStringConstant(stmt string, constants map[string]string) {
+	match := pyStringConstantPattern.FindStringSubmatch(stmt)
+	if match == nil {
+		if rebind := pyRebindPattern.FindStringSubmatch(stmt); rebind != nil {
+			delete(constants, rebind[1])
+		}
+		return
+	}
+
+	name, value := match[1], match[3]+match[4]
+	if !strings.EqualFold(match[2], "r") {
+		var ok bool
+		if value, ok = unescapePython(value); !ok {
+			delete(constants, name)
+			return
+		}
+	}
+
+	if !strings.HasPrefix(value, "/") {
+		delete(constants, name)
+		return
+	}
+	constants[name] = value
 }
 
 // parenDelta returns opening minus closing parentheses and square brackets on a

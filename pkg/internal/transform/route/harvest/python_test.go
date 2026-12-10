@@ -362,3 +362,51 @@ app.add_api_route("/real", real)  # app.add_api_route("/disabled", old)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"/real", "/users/{user_id}"}, result.Routes)
 }
+
+func TestExtractPythonFastAPIConstantPrefixes(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "controller.py"), []byte(`
+from typing import Final
+
+from fastapi import APIRouter, Depends
+
+PREFIX = "/internal/capabilities"  # router prefix
+OTHER: Final = r'/other'
+NOT_A_ROUTE = "capabilities."
+REASSIGNED = "/old"
+REASSIGNED = build_prefix()
+
+controller = APIRouter(
+    route_class=LoggingRouter,
+    prefix=PREFIX,
+    dependencies=[Depends(require_auth)],
+)
+other = APIRouter(prefix=OTHER)
+reassigned = APIRouter(prefix=REASSIGNED)
+not_a_route = APIRouter(prefix=NOT_A_ROUTE)
+
+
+class Settings:
+    LOCAL = "/local"
+
+
+local = APIRouter(prefix=LOCAL)
+
+
+@controller.get("/{capability_id}")
+def get_capability(capability_id: str):
+    return {}
+`), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "imported.py"), []byte(`
+from controller import PREFIX
+
+router = APIRouter(prefix=PREFIX)
+`), 0o644))
+
+	result, err := extractPythonRoutes(t.Context(), dir, dir)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"/internal/capabilities", "/other", "/{capability_id}"}, result.Routes)
+	assert.Equal(t, "/internal/capabilities/{capability_id}",
+		RouteMatcherFromResult(*result).Find("/internal/capabilities/7f3c2a"))
+}
